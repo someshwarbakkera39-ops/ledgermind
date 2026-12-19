@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net - default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function userExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function chatExists(uid, chatId) {
+      return exists(/databases/$(database)/documents/users/$(uid)/chats/$(chatId));
+    }
+
+    // Validation Blueprints (synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'photoURL', 'createdAt', 'lastLoginAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'photoURL', 'createdAt', 'lastLoginAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && data.uid.size() <= 128
+        && isValidId(data.uid)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 200
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 320
+        && data.photoURL is string
+        && data.photoURL.size() <= 1000
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserInvoice(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'invoiceNo', 'vendorName', 'totalAmount', 'currency',
+          'status', 'riskScore', 'verdict', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'invoiceNo', 'vendorName', 'totalAmount', 'currency',
+          'status', 'riskScore', 'verdict', 'bankReference', 'paymentTerms',
+          'poNumber', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.invoiceNo is string
+        && data.invoiceNo.size() >= 1
+        && data.invoiceNo.size() <= 64
+        && data.vendorName is string
+        && data.vendorName.size() >= 1
+        && data.vendorName.size() <= 160
+        && data.totalAmount is number
+        && data.currency is string
+        && data.currency.size() <= 10
+        && data.status in ['pending', 'approved', 'rejected', 'on_hold', 'needs_clarification', 'paid']
+        && data.riskScore is number
+        && data.verdict in ['CLEAR_TO_PAY', 'HOLD_PAYMENT', 'REVIEW_REQUIRED']
+        && (!('bankReference' in data) || (data.bankReference is string && data.bankReference.size() <= 64))
+        && (!('paymentTerms' in data) || (data.paymentTerms is string && data.paymentTerms.size() <= 64))
+        && (!('poNumber' in data) || (data.poNumber is string && data.poNumber.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserMemory(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'vendorId', 'vendorName', 'memoryType', 'kind',
+          'memoryKey', 'memoryValue', 'summary', 'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'vendorId', 'vendorName', 'memoryType', 'kind',
+          'memoryKey', 'memoryValue', 'summary', 'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.vendorId is string
+        && data.vendorId.size() <= 64
+        && data.vendorName is string
+        && data.vendorName.size() <= 160
+        && data.memoryType in ['episodic', 'semantic', 'procedural']
+        && data.kind is string
+        && data.kind.size() <= 64
+        && data.memoryKey is string
+        && data.memoryKey.size() <= 128
+        && data.memoryValue is string
+        && data.memoryValue.size() <= 256
+        && data.summary is string
+        && data.summary.size() <= 1000
+        && data.verificationStatus in ['verified', 'pending', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserDecision(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'invoiceId', 'invoiceNo', 'action', 'reason', 'reviewerEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'invoiceId', 'invoiceNo', 'action', 'reason', 'reviewerEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.invoiceId is string
+        && data.invoiceId.size() <= 128
+        && data.invoiceNo is string
+        && data.invoiceNo.size() <= 64
+        && data.action in ['approve', 'reject', 'hold', 'clarification', 'resolve', 'approve_flag', 'reject_flag']
+        && data.reason is string
+        && data.reason.size() <= 1000
+        && data.reviewerEmail is string
+        && data.reviewerEmail.size() <= 320
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data, uid) {
+      return data.keys().hasAll(['uid', 'title', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'title', 'activeInvoiceId', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && (!('activeInvoiceId' in data) || (data.activeInvoiceId is string && data.activeInvoiceId.size() <= 128))
+        && data.messageCount is number
+        && data.lastMessagePreview is string
+        && data.lastMessagePreview.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, uid, chatId) {
+      return data.keys().hasAll(['uid', 'chatId', 'role', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'chatId', 'role', 'content', 'invoiceId', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.chatId is string
+        && data.chatId == chatId
+        && isValidId(data.chatId)
+        && data.role in ['user', 'assistant']
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 20000
+        && (!('invoiceId' in data) || (data.invoiceId is string && data.invoiceId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection: strict PII isolation (owner get only, no list scraping)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastLoginAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'photoURL', 'lastLoginAt', 'updatedAt']);
+      allow delete: if false;
+
+      // Per-user Invoices
+      match /invoices/{invoiceId} {
+        allow get: if isValidId(uid) && isValidId(invoiceId) && isOwner(uid);
+        allow list: if isValidId(uid) && isOwner(uid) && existing().uid == request.auth.uid;
+        allow create: if isValidId(uid)
+          && isValidId(invoiceId)
+          && isOwner(uid)
+          && isValidUserInvoice(incoming(), uid)
+          && userExists(uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid)
+          && isValidId(invoiceId)
+          && isOwner(uid)
+          && isValidUserInvoice(incoming(), uid)
+          && existing().status != 'paid'
+          && existing().status != 'rejected'
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'riskScore', 'verdict', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['vendorName', 'invoiceNo', 'totalAmount', 'bankReference', 'paymentTerms', 'poNumber', 'riskScore', 'verdict', 'status', 'updatedAt'])
+          );
+        allow delete: if false;
+      }
+
+      // Per-user Hindsight Memories
+      match /memories/{memoryId} {
+        allow get: if isValidId(uid) && isValidId(memoryId) && isOwner(uid);
+        allow list: if isValidId(uid) && isOwner(uid) && existing().uid == request.auth.uid;
+        allow create: if isValidId(uid)
+          && isValidId(memoryId)
+          && isOwner(uid)
+          && isValidUserMemory(incoming(), uid)
+          && userExists(uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid)
+          && isValidId(memoryId)
+          && isOwner(uid)
+          && isValidUserMemory(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus', 'summary', 'memoryValue', 'updatedAt']);
+        allow delete: if isValidId(uid) && isValidId(memoryId) && isOwner(uid);
+      }
+
+      // Per-user Review Decisions
+      match /decisions/{decisionId} {
+        allow get: if isValidId(uid) && isValidId(decisionId) && isOwner(uid);
+        allow list: if isValidId(uid) && isOwner(uid) && existing().uid == request.auth.uid;
+        allow create: if isValidId(uid)
+          && isValidId(decisionId)
+          && isOwner(uid)
+          && isValidUserDecision(incoming(), uid)
+          && userExists(uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // Per-user AI Assistant Chat Threads
+      match /chats/{chatId} {
+        allow get: if isValidId(uid) && isValidId(chatId) && isOwner(uid);
+        allow list: if isValidId(uid) && isOwner(uid) && existing().uid == request.auth.uid;
+        allow create: if isValidId(uid)
+          && isValidId(chatId)
+          && isOwner(uid)
+          && isValidChatThread(incoming(), uid)
+          && userExists(uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid)
+          && isValidId(chatId)
+          && isOwner(uid)
+          && isValidChatThread(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'activeInvoiceId', 'messageCount', 'lastMessagePreview', 'updatedAt']);
+        allow delete: if isValidId(uid) && isValidId(chatId) && isOwner(uid);
+
+        // Messages subcollection inside a Chat Thread
+        match /messages/{messageId} {
+          allow get: if isValidId(uid) && isValidId(chatId) && isValidId(messageId) && isOwner(uid);
+          allow list: if isValidId(uid) && isValidId(chatId) && isOwner(uid) && existing().uid == request.auth.uid;
+          allow create: if isValidId(uid)
+            && isValidId(chatId)
+            && isValidId(messageId)
+            && isOwner(uid)
+            && isValidChatMessage(incoming(), uid, chatId)
+            && userExists(uid)
+            && chatExists(uid, chatId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time;
+          allow update: if false;
+          allow delete: if isValidId(uid) && isValidId(chatId) && isValidId(messageId) && isOwner(uid);
+        }
+      }
+    }
+  }
+}

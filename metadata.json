@@ -1,0 +1,6 @@
+{
+  "name": "LedgerMind",
+  "description": "LedgerMind (Hindsight AP Agent) — AI-powered Accounts Payable intelligence platform with persistent vendor hindsight memory, deterministic anomaly detection, three-way matching, and human-in-the-loop audit workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

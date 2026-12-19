@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated and email-verified user profile stored per Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "photoURL", "createdAt", "lastLoginAt", "updatedAt"]
+    },
+    "UserInvoice": {
+      "title": "UserInvoice",
+      "description": "Per-user invoice audit snapshot synced with LedgerMind.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "vendorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "on_hold", "needs_clarification", "paid"]
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["CLEAR_TO_PAY", "HOLD_PAYMENT", "REVIEW_REQUIRED"]
+        },
+        "bankReference": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "paymentTerms": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "poNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "invoiceNo",
+        "vendorName",
+        "totalAmount",
+        "currency",
+        "status",
+        "riskScore",
+        "verdict",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserMemory": {
+      "title": "UserMemory",
+      "description": "Per-user Hindsight vendor memory decision or baseline rule.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vendorId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "vendorName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "memoryType": {
+          "type": "string",
+          "enum": ["episodic", "semantic", "procedural"]
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "memoryKey": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "memoryValue": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["verified", "pending", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "vendorId",
+        "vendorName",
+        "memoryType",
+        "kind",
+        "memoryKey",
+        "memoryValue",
+        "summary",
+        "verificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserDecision": {
+      "title": "UserDecision",
+      "description": "Per-user audit review decision log.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "invoiceNo": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "action": {
+          "type": "string",
+          "enum": ["approve", "reject", "hold", "clarification", "resolve", "approve_flag", "reject_flag"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reviewerEmail": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "invoiceId", "invoiceNo", "action", "reason", "reviewerEmail", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Per-user AI Finance Assistant conversation thread.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "activeInvoiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "title", "messageCount", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message turn inside a user chat thread.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chatId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "invoiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "chatId", "role", "content", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Signed-in, email-verified user profile document keyed by Firebase Auth UID."
+    },
+    "/users/{uid}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/UserInvoice" },
+      "description": "Per-user invoice records and audit results."
+    },
+    "/users/{uid}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/UserMemory" },
+      "description": "Per-user learned Hindsight Memory entries."
+    },
+    "/users/{uid}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/UserDecision" },
+      "description": "Per-user human review decision logs."
+    },
+    "/users/{uid}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Per-user AI Finance Assistant conversation threads."
+    },
+    "/users/{uid}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered chat messages within a user's AI Finance Assistant thread."
+    }
+  }
+}
