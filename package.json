@@ -49,6 +49,7 @@
     "typescript": "^7.0.2"
   },
   "overrides": {
-    "rollup": "npm:@rollup/wasm-node@4.71.1"
+    "rollup": "npm:@rollup/wasm-node@4.71.1",
+    "jose": "4.15.9"
   }
 }
